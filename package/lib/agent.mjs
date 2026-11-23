@@ -13,7 +13,7 @@ export function agentRequest(text, env = process.env) {
     throw new Error("Missing bot correlation identifiers");
   }
   const appGrant = structured && env.AUX4BOT_CHANNEL==='chat' && env.CHAT_BOT_SIGNING_SECRET?.length>=32
-    && /^(?:(?:please|can you|could you|would you)\s+)*(?:add|append|check|uncheck|show|read|I (?:got|bought|picked up))\s/i.test(text.trim())
+    && (/\b(?:remove|delete)\b/i.test(text) || /^(?:(?:please|can you|could you|would you)\s+)*(?:add|append|check|uncheck|show|read|I (?:got|bought|picked up))\s/i.test(text.trim()))
     ? createHmac('sha256',env.CHAT_BOT_SIGNING_SECRET).update(JSON.stringify(['app-action',conversationId,requestId])).digest('hex') : '';
   let sender;
   try {
