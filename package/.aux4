@@ -1,7 +1,7 @@
 {
   "scope": "aux4",
   "name": "cloud-bot",
-  "version": "0.1.25",
+  "version": "0.1.26",
   "description": "Run a multi-channel bot on one aux4.cloud command machine",
   "license": "Apache-2.0",
   "tags": [
@@ -396,6 +396,17 @@
           ],
           "help": {
             "text": "Process signed Cloud Chat deliveries using the machine-owned bot configuration"
+          }
+        },
+        {
+          "name": "app-turn",
+          "noHooks": true,
+          "execute": [
+            "stdin:node ${packageDir}/lib/app-turn.mjs"
+          ],
+          "help": {
+            "text": "Run the current Chat message against its existing app",
+            "variables": []
           }
         }
       ]

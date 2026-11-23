@@ -1,3 +1,4 @@
+import {createHmac} from 'node:crypto';
 import { spawn } from "node:child_process";
 
 // The bot owns routing. Opaque correlation IDs, text, and an optional display
@@ -11,6 +12,9 @@ export function agentRequest(text, env = process.env) {
   if (!/^[a-zA-Z0-9._:-]{1,128}$/.test(requestId) || !/^[a-zA-Z0-9._:-]{1,128}$/.test(conversationId)) {
     throw new Error("Missing bot correlation identifiers");
   }
+  const appGrant = structured && env.AUX4BOT_CHANNEL==='chat' && env.CHAT_BOT_SIGNING_SECRET?.length>=32
+    && /^(?:(?:please|can you|could you|would you)\s+)*(?:add|append|check|uncheck|show|read)\s/i.test(text.trim())
+    ? createHmac('sha256',env.CHAT_BOT_SIGNING_SECRET).update(JSON.stringify(['app-action',conversationId,requestId])).digest('hex') : '';
   let sender;
   try {
     const profile = JSON.parse(env.AUX4BOT_SENDER || "{}");
@@ -20,7 +24,7 @@ export function agentRequest(text, env = process.env) {
   } catch { /* Old/custom handlers may omit profile metadata. */ }
   return {
     args: ["cloud", machine, "ask", "--conversationId", conversationId],
-    body: { question: text, ...(sender ? { sender } : {}), messageId: requestId, ...(structured ? {responseFormat:"chat-turn"} : {requestId, callback: { enabled: true }}) }
+    body: { question: text, ...(appGrant ? {appGrant} : {}), ...(sender ? { sender } : {}), messageId: requestId, ...(structured ? {responseFormat:"chat-turn"} : {requestId, callback: { enabled: true }}) }
   };
 }
 
