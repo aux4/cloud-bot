@@ -1,3 +1,5 @@
+import { bridge,turnProof } from './whatsapp-runtime.mjs';
+import { complete } from './complete.mjs';
 import {createHmac} from 'node:crypto';
 import { spawn } from "node:child_process";
 
@@ -13,7 +15,6 @@ export function agentRequest(text, env = process.env) {
     throw new Error("Missing bot correlation identifiers");
   }
   const appGrant = structured && env.AUX4BOT_CHANNEL==='chat' && env.CHAT_BOT_SIGNING_SECRET?.length>=32
-    && (/\b(?:remove|delete)\b/i.test(text) || /^(?:(?:please|can you|could you|would you)\s+)*(?:add|append|check|uncheck|show|read|I (?:got|bought|picked up))\s/i.test(text.trim()))
     ? createHmac('sha256',env.CHAT_BOT_SIGNING_SECRET).update(JSON.stringify(['app-action',conversationId,requestId])).digest('hex') : '';
   let sender;
   try {
@@ -24,7 +25,7 @@ export function agentRequest(text, env = process.env) {
   } catch { /* Old/custom handlers may omit profile metadata. */ }
   return {
     args: ["cloud", machine, "ask", "--conversationId", conversationId],
-    body: { question: text, ...(appGrant ? {appGrant} : {}), ...(sender ? { sender } : {}), messageId: requestId, ...(structured ? {responseFormat:"chat-turn"} : {requestId, callback: { enabled: true }}) }
+    body: { question: text, ...(appGrant ? {appGrant} : {}), ...(sender ? { sender } : {}), messageId: requestId, ...(structured || env.AUX4BOT_CHANNEL === "whatsapp" ? {responseFormat:"chat-turn"} : {}), ...(!structured ? {requestId, callback: { enabled: true, ...(env.AUX4BOT_CHANNEL === "whatsapp" && env.WHATSAPP_RUNTIME_BRIDGE_URL ? {capability:turnProof(env.CHAT_BOT_SIGNING_SECRET,conversationId,requestId)} : {}) }} : {}) }
   };
 }
 
@@ -33,6 +34,20 @@ export async function dispatchAgent(text, env = process.env) {
   if (!String(env.CLOUD_SYNC_TOKEN || "").trim()) throw new Error("Machine identity is required for agent dispatch");
   // The cloud CLI chooses CLOUD_SYNC_TOKEN. A caller bearer must never replace
   // the bot VM's own identity for this outbound machine request.
+  const showTitle=env.AUX4BOT_CHANNEL === 'whatsapp' && text.trim().match(/^(?:(?:please|can you|could you|would you)\s+)*(?:show(?: me)?|open)\s+(?:(?:my|the)\s+)?([^?!.,]{1,128})[?!.]?$/i)?.[1]?.trim();
+  if (showTitle && env.AUX4BOT_CHANNEL === "whatsapp" && env.WHATSAPP_RUNTIME_BRIDGE_URL) {
+    const reply=await bridge('find',request.args[4],request.body.messageId,showTitle,env);
+    if (reply) {
+      await complete(JSON.stringify({requestId:request.body.messageId,messageId:request.body.messageId,conversationId:request.args[4],status:'completed',reply}),env);
+      return;
+    }
+  }
+  if (env.AUX4BOT_CHANNEL === "whatsapp" && env.WHATSAPP_RUNTIME_BRIDGE_URL && /\b(url|link)\b/i.test(text) &&
+    (/\b(app|ui|interactive|list|runtime|link again|last link)\b/i.test(text) || /^(?:(?:please|can you|give me|send me|show me|what.s|the)\s+)*(?:url|link)[?.! ]*$/i.test(text.trim()))) {
+    const reply=await bridge('latest', request.args[4],request.body.messageId,undefined,env);
+    await complete(JSON.stringify({requestId:request.body.messageId,messageId:request.body.messageId,conversationId:request.args[4],status:'completed',reply:reply || 'Your account is linked. Ask me to build the app first.'}),env);
+    return;
+  }
   const childEnv = { ...env };
   delete childEnv.AUX4_ACCESS_TOKEN;
   const structured = env.CLOUD_BOT_RESPONSE_FORMAT === "chat-turn";
