@@ -12,8 +12,8 @@ export async function forwardAppRequest(input, callback, transport=fetch) {
   const body={status:'app-request',conversationId,messageId,callbackCapability:appGrant,operation};
   if (operation==='result') {
     if (typeof input.reply!=='string' || !input.reply.trim() || input.reply.length>16000
-        || typeof input.share!=='boolean' || (input.appId!=null && !/^app_[a-f0-9-]{36}$/.test(input.appId))) throw Error('Invalid receipt');
-    Object.assign(body,{reply:input.reply,share:input.share,...(input.appId ? {appId:input.appId} : {})});
+        || input.share===true || (input.appId!=null && !/^app_[a-f0-9-]{36}$/.test(input.appId))) throw Error('Invalid receipt');
+    Object.assign(body,{reply:input.reply,...(input.appId ? {appId:input.appId} : {})});
   }
   const url=new URL(callback);
   if (url.protocol!=='https:' || url.username || url.password) throw Error('Invalid destination');
@@ -22,6 +22,7 @@ export async function forwardAppRequest(input, callback, transport=fetch) {
   if (!response.ok) throw Error('Callback failed');
   const result=await response.json();
   if (result?.accepted!==true) throw Error('Turn unavailable');
+  if (operation==='context') result.messagePostUrl=new URL('bot-message',url).href;
   return result;
 }
 

@@ -17,5 +17,5 @@ test('Chat turn grants and forwarding are independent of the message wording',as
     assert.equal(body.status,'app-request');assert.equal(body.room,undefined);assert.equal(body.operation,'context');
     return Response.json({accepted:true,apps:[]});
   });
-  assert.deepEqual(out,{accepted:true,apps:[]});
+  assert.deepEqual(out,{accepted:true,apps:[],messagePostUrl:'https://example.test/bot-message'});
 });
