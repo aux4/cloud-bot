@@ -1,3 +1,4 @@
+import { completionWithLink } from './whatsapp-runtime.mjs';
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
@@ -17,6 +18,7 @@ export function completionArgs(env = process.env) {
 
 export async function complete(input, env = process.env) {
   const args = completionArgs(env);
+  const body=JSON.stringify(await completionWithLink(JSON.parse(input),env));
   return new Promise((resolve, reject) => {
     const child = spawn("aux4", args, { env, stdio: ["pipe", "pipe", "ignore"] });
     let output = "";
@@ -24,7 +26,7 @@ export async function complete(input, env = process.env) {
     child.once("error", () => reject(new Error("Bot completion could not start")));
     child.once("close", code => code === 0 ? resolve(output) : reject(new Error("Bot completion was rejected")));
     child.stdin.on("error", () => {});
-    child.stdin.end(input);
+    child.stdin.end(body);
   });
 }
 

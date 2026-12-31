@@ -180,3 +180,23 @@ let raw='';process.stdin.on('data',x=>raw+=x);process.stdin.on('end',()=>{
     await assert.rejects(dispatchAgent("hello",{...env,TEST_CODE:"0",TEST_WRONG_ID:"other-conversation"}),/completed turn/);
   } finally {await fs.rm(root,{recursive:true,force:true});}
 });
+
+test("show the grocery list returns the saved WhatsApp app without invoking Pete", async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "cloud-bot-lookup-"));
+  t.after(() => fs.rm(root, {recursive:true, force:true}));
+  const base = "https://aux4.example.test";
+  const link = base + "/cloud-runtime/apps/runtime-apps/view/app_12345678-1234-1234-8234-123456789abc";
+  t.mock.method(globalThis, "fetch", async (_url, options) => {
+    const request = JSON.parse(JSON.parse(options.body).payload);
+    assert.equal(request.op, "find");
+    assert.equal(request.title, "grocery list");
+    assert.equal(request.room, env.AUX4BOT_CONVERSATION_ID);
+    return Response.json({url:link});
+  });
+  await fs.writeFile(path.join(root,"aux4"), '#!/bin/sh\n[ "$1" = bot ] && [ "$2" = complete ] || exit 2\ncat > "$OUT"\n', {mode:0o700});
+  const out=path.join(root,"reply");
+  await dispatchAgent("Can you show the grocery list", {...env, PATH:root+path.delimiter+process.env.PATH, OUT:out,
+    CLOUD_SYNC_TOKEN:"machine", AUX4BOT_CHANNEL:"whatsapp", WHATSAPP_TOKEN:"test", CHAT_BOT_SIGNING_SECRET:"fixture".repeat(8),
+    WHATSAPP_RUNTIME_BRIDGE_URL:base+"/agent-chat/api/apps/chat/whatsapp-event"});
+  assert.equal(JSON.parse(await fs.readFile(out,"utf8")).reply.split("\n").at(-1),link);
+});
