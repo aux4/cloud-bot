@@ -1,10 +1,12 @@
 # aux4/cloud-bot
 
-Cloud machine package for the aux4 WhatsApp bot.
+Host bots on a single aux4.cloud VM. Install channel adapters separately.
 
 - [Package README](./package/README.md)
 
 ## Slack bots on one VM
+
+Install `aux4/bot-slack` on the VM first.
 
 Open the bot VM's **Configuration** tab as the scope owner. Choose **Create Slack bot** or **Connect existing app**. Select the target agent and grant the bot VM permission to invoke its ask command. Choose direct messages, channel mentions or both. Restrict access by Slack member ID unless every member should be able to use the agent.
 
@@ -25,4 +27,6 @@ For WhatsApp, supply a dedicated Meta app, app secret, WhatsApp Business Account
 
 ### Provider settings
 
-The VM supplies the list of bots, the agent selector and connection management. Each pinned adapter dependency supplies its own setup form and webhook contract in the cloud.botProviders section of config.spec.yaml. The dashboard embeds the selected section. The package version pins keep the forms aligned with the runtime. Update the provider and pin its released version here before deploying a new bot VM version.
+The host installs no channel adapters. In **Configuration → Packages**, install `aux4/bot-slack` for Slack, `aux4/bot-meta` for WhatsApp and Messenger, or `aux4/bot-chat` for the chat runtime. After the VM rebuilds, **Add bot** offers only the forms declared by installed adapters in `cloud.botProviders` in their released `config.spec.yaml`. Chat has no managed setup form. Remove connections before uninstalling their adapter.
+
+When upgrading a VM that bundled adapters, include the adapters you use explicitly in the same deployment. For example, a Slack VM needs `aux4/cloud-bot` and `aux4/bot-slack`.

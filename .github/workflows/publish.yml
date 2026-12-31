@@ -59,7 +59,10 @@ jobs:
       - uses: aux4/action@v1
         with:
           command: test
-          build_command: aux4 aux4 pkger install aux4/pkger@1.1.55 --force
+          # The WhatsApp integration fixture needs Meta only in the test environment.
+          build_command: |
+            aux4 aux4 pkger install aux4/pkger@1.1.55 --force
+            aux4 aux4 pkger install aux4/bot-meta@0.1.28
         env:
           TURSO_CLOUD_TEST_URL: http://127.0.0.1:8080
           TURSO_CLOUD_TEST_TOKEN: ''

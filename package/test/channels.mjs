@@ -18,15 +18,13 @@ for (const channel of ["messenger", "whatsapp"]) {
     agent: channel === "messenger" ? "pete" : "alice",
   });
 }
-test("the host pins provider packages and owns only shared VM settings", () => {
+test("the host installs no provider packages and owns only shared VM settings", () => {
   const spec = JSON.parse(readFileSync(new URL("../config.spec.yaml", import.meta.url)));
   const pkg = JSON.parse(readFileSync(new URL("../.aux4", import.meta.url)));
   assert.equal(spec.cloud?.webhooks, undefined);
   assert.equal(spec.cloud?.botProviders, undefined);
-  for (const name of ["bot-slack","bot-meta"]) {
-    const ref=pkg.dependencies.find(d=>d.startsWith("aux4/"+name+"@"));
-    assert.match(ref.split("@")[1],/^[0-9]+[.][0-9]+[.][0-9]+$/);
-  }
+  assert.equal(pkg.cloud.machine.tenantCapabilities.packages, true);
+  assert.deepEqual(pkg.dependencies.filter(d => d.startsWith("aux4/bot-")), []);
 });
 test("the same numeric account ID on two platforms has independent agents, tokens and queues", async () => {
   for (const [channel, body] of Object.entries({ whatsapp, messenger })) {

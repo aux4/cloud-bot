@@ -1,6 +1,6 @@
 # aux4/cloud-bot
 
-Run a WhatsApp aux4 bot on one aux4.cloud command machine. The machine declares
+Run bots on one aux4.cloud command machine. The machine declares
 `turso:database`, so bot state and the repository-backed queue share its own
 Turso database through `db: cloud`.
 
@@ -10,7 +10,7 @@ Turso database through `db: cloud`.
 aux4 aux4 pkger install aux4/cloud-bot
 ```
 
-The `whatsapp` command consumes the platform webhook's raw request envelope on
+For the legacy WhatsApp commands, install `aux4/bot-meta` separately. The `whatsapp` command consumes the platform webhook's raw request envelope on
 stdin, performs the bot's own Meta signature check, enqueues new messages, and
 drains queued work with bounded retries before returning. Its default brain replies
 `you said: <text>`.
@@ -127,6 +127,8 @@ Outbound dispatch disables daemon forwarding after removing the caller bearer.
 
 ## Slack bots on one VM
 
+Install `aux4/bot-slack` on the VM first.
+
 Open the bot VM's **Configuration** tab as the scope owner. Choose **Create Slack bot** or **Connect existing app**. Select the target agent and grant the bot VM permission to invoke its ask command. Choose direct messages, channel mentions or both. Restrict access by Slack member ID unless every member should be able to use the agent.
 
 Supply a Slack app configuration token during setup. Connecting an existing bot also requires its app ID, client ID, client secret and signing secret. Confirm replacement only if you intend to move its current event URL. Cloud reads the webhook declaration from the installed Slack adapter’s config.spec.yaml, registers an asynchronous signed webhook and updates the manifest. Approve the installation on Slack in the same browser tab within ten minutes.
@@ -146,7 +148,9 @@ For WhatsApp, supply a dedicated Meta app, app secret, WhatsApp Business Account
 
 ### Provider settings
 
-The VM supplies the list of bots, the agent selector and connection management. Each pinned adapter dependency supplies its own setup form and webhook contract in the cloud.botProviders section of config.spec.yaml. The dashboard embeds the selected section. The package version pins keep the forms aligned with the runtime. Update the provider and pin its released version here before deploying a new bot VM version.
+The host installs no channel adapters. In **Configuration → Packages**, install `aux4/bot-slack` for Slack, `aux4/bot-meta` for WhatsApp and Messenger, or `aux4/bot-chat` for the chat runtime. After the VM rebuilds, **Add bot** offers only the forms declared by installed adapters in `cloud.botProviders` in their released `config.spec.yaml`. Chat has no managed setup form. Remove connections before uninstalling their adapter.
+
+When upgrading a VM that bundled adapters, include the adapters you use explicitly in the same deployment. For example, a Slack VM needs `aux4/cloud-bot` and `aux4/bot-slack`.
 
 ### Managed delivery security
 
@@ -154,6 +158,6 @@ New managed connections use a one-use ticket for each verified delivery. Cloud c
 
 Use **Test** to check the provider identity, **Edit** to rotate the access token or change agent and limits, and **Disable** to pause deliveries. Each bot defaults to 30 deliveries per minute. The optional monthly compute limit reserves a full bot VM timeout per admission. Agent and model charges are separate. An explicit ask grant applies to the VM and remains after removing a bot.
 
-For a separate multi-provider VM, deploy the package with the name `bots`. The default remains `whatsapp-bot` for existing installations.
+New VMs default to `bots`. Existing deployments can keep the name `whatsapp-bot`.
 
 Managed channels derive a stable agent room UUID from the platform, bot ID, conversation and thread. Messages to separate bots use separate rooms even when the same agent answers both.

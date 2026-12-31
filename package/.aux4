@@ -14,23 +14,20 @@
   ],
   "dependencies": [
     "aux4/bot@>=0.2.16",
-    "aux4/bot-slack@0.1.2",
-    "aux4/bot-meta@0.1.28",
     "aux4/secret-aux4-cloud",
     "aux4/cloud@>=1.2.34",
-    "aux4/config@>=0.2.11",
-    "aux4/bot-chat@0.1.7"
+    "aux4/config@>=0.2.11"
   ],
   "type": "cloud",
   "cloud": {
     "deployment": "new-vm",
     "machine": {
-      "name": "whatsapp-bot",
+      "name": "bots",
       "size": "xs",
       "disk": 1,
       "type": "command",
       "tenantCapabilities": {
-        "packages": false,
+        "packages": true,
         "webhooks": true
       }
     },
