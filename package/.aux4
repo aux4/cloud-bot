@@ -26,9 +26,6 @@
     "deployment": "new-vm",
     "machine": {
       "name": "whatsapp-bot",
-      "additionalNames": [
-        "bots"
-      ],
       "size": "xs",
       "disk": 1,
       "type": "command",

@@ -11,5 +11,10 @@
         }
       }
     }
+  },
+  "cloud": {
+    "additionalNames": [
+      "bots"
+    ]
   }
 }
