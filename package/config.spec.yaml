@@ -7,7 +7,7 @@
         "agentMachine": {
           "type": "string",
           "title": "Default agent VM",
-          "description": "Default for WhatsApp and Chat. Slack apps each select their own agent."
+          "description": "Default for legacy WhatsApp and Chat. Connections in Bots each select their own agent."
         }
       }
     }
@@ -18,6 +18,20 @@
         "name": "slack",
         "preset": "slack",
         "command": "cloud-bot slack",
+        "payloadFormat": "envelope",
+        "async": true
+      },
+      {
+        "name": "whatsapp",
+        "preset": "meta",
+        "command": "cloud-bot whatsapp",
+        "payloadFormat": "envelope",
+        "async": true
+      },
+      {
+        "name": "messenger",
+        "preset": "meta",
+        "command": "cloud-bot messenger",
         "payloadFormat": "envelope",
         "async": true
       }

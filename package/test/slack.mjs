@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { deliver, conversation } from "../lib/slack.mjs";
+import { deliver, conversation } from "../lib/channel.mjs";
 
 const config = (appId) =>
   JSON.stringify({
