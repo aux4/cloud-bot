@@ -14,7 +14,9 @@ function run(args, input, env) {
       if (Buffer.byteLength(output) > 262144) child.kill();
     });
     child.on("error", reject);
-    child.on("close", (code) => (code === 0 ? resolve(output) : reject(new Error("Channel delivery failed"))));
+    child.on("close", (code) =>
+      code === 0 ? resolve(output) : reject(new Error("Channel delivery failed")),
+    );
     child.stdin.on("error", () => {});
     child.stdin.end(input);
   });
@@ -28,7 +30,9 @@ export function identity(channel, body) {
   if (!Array.isArray(body.entry) || !body.entry.length) throw new Error("Missing provider identity");
   let ids;
   if (channel === "whatsapp" && body.object === "whatsapp_business_account") {
-    ids = body.entry.flatMap((entry) => entry.changes.map((change) => change.value?.metadata?.phone_number_id));
+    ids = body.entry.flatMap((entry) =>
+      entry.changes.map((change) => change.value?.metadata?.phone_number_id),
+    );
   } else if (channel === "messenger" && body.object === "page") {
     ids = body.entry.map((entry) => entry.id);
   } else throw new Error("Unexpected channel");
@@ -39,9 +43,45 @@ export function identity(channel, body) {
 
 export async function deliver(envelope, env = process.env, execute = run, db = "cloud", channel = "slack") {
   if (typeof envelope?.rawBody !== "string") throw new Error("Missing provider body");
+  if (!envelope.ticket) return runDelivery(envelope, env, execute, db, channel);
+  const base = new URL(env.AUX4_CLOUD_API_URL);
+  if (
+    !["https://api.aux4.cloud", "https://dev.api.aux4.cloud"].includes(base.origin) ||
+    !env.CLOUD_SYNC_TOKEN ||
+    !env.AUX4_CLOUD_SCOPE
+  )
+    throw new Error("Invalid delivery origin");
+  const digest = createHash("sha256").update(envelope.rawBody).digest("hex");
+  async function exchange(report) {
+    const response = await fetch(
+      base.origin + "/v1/" + encodeURIComponent(env.AUX4_CLOUD_SCOPE) + "/bot-delivery",
+      {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(10000),
+        headers: { "X-Api-Key": env.CLOUD_SYNC_TOKEN, "Content-Type": "application/json" },
+        body: JSON.stringify({ ticket: envelope.ticket, digest, report }),
+      },
+    );
+    if (!response.ok) throw new Error("Delivery authorization failed");
+    return response.json();
+  }
+  const { runtime } = await exchange();
+  let status = "failed";
+  try {
+    if (!runtime || (runtime.channel || "slack") !== channel) throw new Error("Invalid runtime");
+    const result = await runDelivery(envelope, env, execute, db, channel, runtime);
+    status = "completed";
+    return result;
+  } finally {
+    await exchange(status).catch(() => process.stderr.write("Bot delivery status unavailable\n"));
+  }
+}
+
+async function runDelivery(envelope, env, execute, db, channel, runtime) {
   const payload = JSON.parse(envelope.rawBody);
   const id = identity(channel, payload);
-  const config = JSON.parse(env[channel.toUpperCase() + "_APP_" + id] || "null");
+  const config = runtime || JSON.parse(env[channel.toUpperCase() + "_APP_" + id] || "null");
   if (!config || typeof config.agent !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(config.agent))
     throw new Error("Invalid bot binding");
   const childEnv = Object.fromEntries(
@@ -74,7 +114,12 @@ export async function deliver(envelope, env = process.env, execute = run, db = "
     const bot = {
       channel,
       ...(dir
-        ? { credentialsFile, botUserId: config.botUserId, allowedUsers: config.allowedUsers }
+        ? {
+            credentialsFile,
+            botUserId: config.botUserId,
+            allowedUsers: config.allowedUsers,
+            allowedChannels: config.allowedChannels,
+          }
         : {
             phoneNumberId: id,
             pageId: id,
@@ -82,7 +127,8 @@ export async function deliver(envelope, env = process.env, execute = run, db = "
             appSecret: "${BOT_META_SECRET}",
             apiUrl: "https://graph.facebook.com",
           }),
-      command: "node '" + fileURLToPath(new URL("./channel-agent.mjs", import.meta.url)) + "' " + config.agent,
+      command:
+        "node '" + fileURLToPath(new URL("./channel-agent.mjs", import.meta.url)) + "' " + config.agent,
       history: false,
     };
     const queue = { name: channel + "_" + id, provider: "repository", db, visibility: 120, maxAttempts: 5 };

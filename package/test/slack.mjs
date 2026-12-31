@@ -48,3 +48,47 @@ test("fails closed for unknown apps, invalid bindings and unsigned events", asyn
     /rejected/,
   );
 });
+
+test("two concurrent deliveries redeem separate grants with no provider credentials on the parent", async (t) => {
+  const vm = {
+    CLOUD_SYNC_TOKEN: "machine",
+    AUX4_CLOUD_SCOPE: "org",
+    AUX4_CLOUD_API_URL: "https://dev.api.aux4.cloud",
+  };
+  const reports = [];
+  const tickets = new Map([
+    ["a".repeat(64), "A11"],
+    ["b".repeat(64), "A22"],
+  ]);
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url, "https://dev.api.aux4.cloud/v1/org/bot-delivery");
+    assert.equal(options.headers["X-Api-Key"], "machine");
+    const { ticket, digest, report } = JSON.parse(options.body);
+    assert.match(digest, /^[0-9a-f]{64}$/);
+    const id = tickets.get(ticket);
+    if (report) reports.push([id, report]);
+    return Response.json(
+      report
+        ? { ok: true }
+        : { runtime: { ...JSON.parse(config(id)), agent: id === "A11" ? "pete" : "alice" } },
+    );
+  });
+  await Promise.all(
+    [...tickets].map(async ([ticket, id]) => {
+      await deliver({ ...event(id), ticket }, vm, async (args, input, child) => {
+        assert(!input.includes(ticket));
+        assert(!JSON.stringify(child).includes("xoxb"));
+        const route = JSON.parse(args[args.indexOf("--bots") + 1])[id];
+        assert.equal(JSON.parse(fs.readFileSync(route.credentialsFile)).appId, id);
+        assert(route.command.endsWith(id === "A11" ? " pete" : " alice"));
+        return '{"statusCode":200,"enqueued":1}';
+      });
+    }),
+  );
+  assert.deepEqual(reports.sort(), [
+    ["A11", "completed"],
+    ["A22", "completed"],
+  ]);
+  await assert.rejects(deliver({ ...event("A22"), ticket: "a".repeat(64) }, vm), /Invalid Slack binding/);
+  assert.deepEqual(reports.at(-1), ["A11", "failed"]);
+});

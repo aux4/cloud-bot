@@ -13,6 +13,7 @@ assert.equal(manifest.type, "cloud");
 assert.equal(manifest.cloud.deployment, "new-vm");
 assert.deepEqual(manifest.cloud.replaces, ["aux4/bot-cloud"]);
 assert.equal(manifest.cloud.machine.name, "whatsapp-bot");
+assert.deepEqual(manifest.cloud.machine.additionalNames, ["bots"]);
 assert.equal(manifest.cloud.machine.type, "command");
 assert.equal(manifest.cloud.machine.size, "xs");
 assert.deepEqual(manifest.cloud.capabilities, ["turso:database"]);

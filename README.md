@@ -20,7 +20,7 @@ The owner API returns a bots object keyed by webhook ID. Each value includes the
 
 For WhatsApp, supply a dedicated Meta app, app secret, WhatsApp Business Account ID, phone number ID and access token. For Messenger, use a dedicated Meta app, its app secret, a Facebook Page ID and Page access token. Confirm the callback replacement only if the app can send its messaging events to this VM. Each Meta app supports one account per channel in this setup. Messenger handles incoming text and text replies.
 
-**Remove** disconnects the VM binding and deletes the Cloud webhook. The external app, provider subscriptions and stored secret remain. Update or remove the provider callback if the app will stay in use. Existing legacy WhatsApp and Chat routes remain separate from the managed list.
+**Remove** disconnects the VM binding and deletes the Cloud webhook. Cloud can delete the dedicated secret and remove a matching provider callback. The external app remains installed. Existing legacy WhatsApp and Chat routes remain separate from the managed list.
 
 
 ### Provider settings

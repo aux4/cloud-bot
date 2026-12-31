@@ -5,3 +5,5 @@ Receive a signed whatsapp event envelope on stdin. Cloud verifies the handshake.
 #### Usage
 
 Use **Configuration → Bots → Add bot** to register the webhook for the whatsapp channel. The bound command is `cloud-bot whatsapp`. Use one dedicated Meta app for each connection.
+
+Managed deliveries use a short-lived Cloud ticket bound to this VM and the original body. The worker exchanges it for the selected bot credential and reports success or failure to Cloud. Legacy installations can still use their configured environment bindings.

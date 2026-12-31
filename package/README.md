@@ -141,9 +141,17 @@ The owner API returns a bots object keyed by webhook ID. Each value includes the
 
 For WhatsApp, supply a dedicated Meta app, app secret, WhatsApp Business Account ID, phone number ID and access token. For Messenger, use a dedicated Meta app, its app secret, a Facebook Page ID and Page access token. Confirm the callback replacement only if the app can send its messaging events to this VM. Each Meta app supports one account per channel in this setup. Messenger handles incoming text and text replies.
 
-**Remove** disconnects the VM binding and deletes the Cloud webhook. The external app, provider subscriptions and stored secret remain. Update or remove the provider callback if the app will stay in use. Existing legacy WhatsApp and Chat routes remain separate from the managed list.
+**Remove** disconnects the VM binding and deletes the Cloud webhook. Cloud can delete the dedicated secret and remove a matching provider callback. The external app remains installed. Existing legacy WhatsApp and Chat routes remain separate from the managed list.
 
 
 ### Provider settings
 
 The VM supplies the list of bots, the agent selector and connection management. Each pinned adapter dependency supplies its own setup form and webhook contract in the cloud.botProviders section of config.spec.yaml. The dashboard embeds the selected section. The package version pins keep the forms aligned with the runtime. Update the provider and pin its released version here before deploying a new bot VM version.
+
+### Managed delivery security
+
+New managed connections use a one-use ticket for each verified delivery. Cloud checks the VM identity and raw body before releasing the selected runtime. The parent no longer needs the full set of managed tokens. Legacy environment bindings keep their original behavior. Reconnect those bots to migrate and remove obsolete bindings.
+
+Use **Test** to check the provider identity, **Edit** to rotate the access token or change agent and limits, and **Disable** to pause deliveries. Each bot defaults to 30 deliveries per minute. The optional monthly compute limit reserves a full bot VM timeout per admission. Agent and model charges are separate. An explicit ask grant applies to the VM and remains after removing a bot.
+
+For a separate multi-provider VM, deploy the package with the name `bots`. The default remains `whatsapp-bot` for existing installations.
