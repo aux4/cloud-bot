@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "properties": {
+    "bot": {
+      "type": "object",
+      "properties": {
+        "agentMachine": {
+          "type": "string",
+          "title": "Default agent VM",
+          "description": "Default for WhatsApp and Chat. Slack apps each select their own agent."
+        }
+      }
+    }
+  },
+  "cloud": {
+    "webhooks": [
+      {
+        "name": "slack",
+        "preset": "slack",
+        "command": "cloud-bot slack",
+        "payloadFormat": "envelope",
+        "async": true
+      }
+    ]
+  }
+}

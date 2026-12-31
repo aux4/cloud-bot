@@ -8,7 +8,8 @@
     "bot",
     "whatsapp",
     "cloud",
-    "turso"
+    "turso",
+    "slack"
   ],
   "dependencies": [
     "aux4/bot@>=0.2.16",
@@ -16,7 +17,8 @@
     "aux4/secret-aux4-cloud",
     "aux4/cloud@>=1.2.34",
     "aux4/config@>=0.2.11",
-    "aux4/bot-chat@0.1.7"
+    "aux4/bot-chat@0.1.7",
+    "aux4/bot-slack@>=0.1.1"
   ],
   "type": "cloud",
   "cloud": {
@@ -407,6 +409,16 @@
           "help": {
             "text": "Run the current Chat message against its existing app",
             "variables": []
+          }
+        },
+        {
+          "name": "slack",
+          "noHooks": true,
+          "execute": [
+            "stdin:node ${packageDir}/lib/slack.mjs"
+          ],
+          "help": {
+            "text": "Route signed Slack events to the configured agent"
           }
         }
       ]
