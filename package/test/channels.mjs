@@ -18,20 +18,14 @@ for (const channel of ["messenger", "whatsapp"]) {
     agent: channel === "messenger" ? "pete" : "alice",
   });
 }
-test("each declared route is signed and has a corresponding command", () => {
+test("the host pins provider packages and owns only shared VM settings", () => {
   const spec = JSON.parse(readFileSync(new URL("../config.spec.yaml", import.meta.url)));
   const pkg = JSON.parse(readFileSync(new URL("../.aux4", import.meta.url)));
-  assert.deepEqual(
-    spec.cloud.webhooks.map((h) => h.name),
-    ["slack", "whatsapp", "messenger"],
-  );
-  for (const h of spec.cloud.webhooks) {
-    assert.equal(h.preset, h.name === "slack" ? "slack" : "meta");
-    assert.equal(h.payloadFormat, "envelope");
-    assert.equal(h.async, true);
-    assert(
-      pkg.profiles.find((p) => p.name === "cloud-bot").commands.some((c) => "cloud-bot " + c.name === h.command),
-    );
+  assert.equal(spec.cloud?.webhooks, undefined);
+  assert.equal(spec.cloud?.botProviders, undefined);
+  for (const name of ["bot-slack","bot-meta"]) {
+    const ref=pkg.dependencies.find(d=>d.startsWith("aux4/"+name+"@"));
+    assert.match(ref.split("@")[1],/^[0-9]+[.][0-9]+[.][0-9]+$/);
   }
 });
 test("the same numeric account ID on two platforms has independent agents, tokens and queues", async () => {
