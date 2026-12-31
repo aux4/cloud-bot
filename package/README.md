@@ -155,3 +155,5 @@ New managed connections use a one-use ticket for each verified delivery. Cloud c
 Use **Test** to check the provider identity, **Edit** to rotate the access token or change agent and limits, and **Disable** to pause deliveries. Each bot defaults to 30 deliveries per minute. The optional monthly compute limit reserves a full bot VM timeout per admission. Agent and model charges are separate. An explicit ask grant applies to the VM and remains after removing a bot.
 
 For a separate multi-provider VM, deploy the package with the name `bots`. The default remains `whatsapp-bot` for existing installations.
+
+Managed channels derive a stable agent room UUID from the platform, bot ID, conversation and thread. Messages to separate bots use separate rooms even when the same agent answers both.

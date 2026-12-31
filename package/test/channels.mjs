@@ -59,3 +59,13 @@ test("reject cross-account or cross-platform events before sending to the worker
     /binding/,
   );
 });
+
+test("agent rooms are stable UUIDs isolated by provider, installation, chat and thread", () => {
+  const env = { AUX4BOT_CHANNEL: "slack", AUX4BOT_BOT: "A123", AUX4BOT_CHAT_ID: "D234" };
+  const id = conversation(env);
+  assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.equal(id, conversation({ ...env, AUX4BOT_EVENT_ID: "Ev2" }));
+  for (const key of [...Object.keys(env), "AUX4BOT_THREAD_ID"]) {
+    assert.notEqual(id, conversation({ ...env, [key]: "other" }));
+  }
+});

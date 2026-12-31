@@ -159,15 +159,21 @@ async function runDelivery(envelope, env, execute, db, channel, runtime) {
   }
 }
 
+// The agent room API accepts UUIDs. Use a deterministic UUIDv8 so retries
+// and subsequent turns share a room only within this bot and thread.
 export function conversation(env) {
-  return (
-    (env.AUX4BOT_CHANNEL || "slack") +
-    "-" +
-    createHash("sha256")
-      .update(JSON.stringify([env.AUX4BOT_BOT, env.AUX4BOT_CHAT_ID, env.AUX4BOT_THREAD_ID || ""]))
-      .digest("hex")
-      .slice(0, 40)
-  );
+  const bytes = createHash("sha256")
+    .update(JSON.stringify([
+      env.AUX4BOT_CHANNEL || "slack",
+      env.AUX4BOT_BOT,
+      env.AUX4BOT_CHAT_ID,
+      env.AUX4BOT_THREAD_ID || "",
+    ]))
+    .digest().subarray(0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x80;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
