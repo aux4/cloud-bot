@@ -133,7 +133,13 @@ Open the bot VM's **Configuration** tab as the scope owner. Choose **Create Slac
 
 Supply a Slack app configuration token during setup. Connecting an existing bot also requires its app ID, client ID, client secret and signing secret. Confirm replacement only if you intend to move its current event URL. Cloud reads the webhook declaration from the installed Slack adapter’s config.spec.yaml, registers an asynchronous signed webhook and updates the manifest. Approve the installation on Slack in the same browser tab within ten minutes.
 
-Each app uses its own encrypted secret binding, queue and conversation identifiers. The Slack configuration token is used only during setup. The worker uses aux4/bot-slack and community/slack for text replies. Cloud sends the agent the message and opaque conversation identifiers. It does not forward the Slack token to the agent.
+Each app uses its own encrypted secret binding, queue and conversation identifiers. The Slack configuration token is used only during setup. The worker uses aux4/bot-slack and community/slack for replies. Cloud sends the agent the current message, Slack member ID, available display name and bounded thread context. Each thread has a separate conversation. It does not forward the Slack token to the agent.
+
+### Slack messages and attachments
+
+Install `aux4/bot-slack@0.1.4` or later. Channel mentions can include up to ten earlier messages from the same thread. The current member and quoted members are identified separately. Only permitted users can trigger replies. Slack apps need `users:read` for names, `files:read` to download attachments and `files:write` to share generated files. Reauthorize existing installations before using newly requested permissions. DMs use `im:history`. Channel mentions require access to the conversation and the appropriate channel history scope.
+
+The worker reads up to 48 KiB of UTF-8 content across five attachments from the current message. Files are downloaded into a private directory removed after delivery. Binary formats are reported as unsupported. To send a file, the agent puts the generated content inside a fenced block tagged `file:summary.csv` or a similar filename. The adapter uploads that content to the same conversation and thread, without reading a model-selected path.
 
 ## Manage multiple bots
 

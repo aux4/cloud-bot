@@ -19,10 +19,15 @@ test("selects isolated Slack installations and queues and removes credentials", 
     let file;
     const calls = [];
     await deliver(event(id), env, async (args, input, childEnv) => {
-      assert.deepEqual(childEnv, {});
+      if (args[1] === "retry-work") {
+        assert.equal(childEnv.SLACK_BOT_FILES_DIR, args[args.indexOf("--tmpDir") + 1]);
+        assert.equal(childEnv.SLACK_BOT_FILES_DIR, join(dirname(file), "files"));
+      } else assert.deepEqual(childEnv, {});
       assert(!JSON.stringify(args).includes("xoxb-example"));
       const bot = JSON.parse(args[args.indexOf("--bots") + 1])[id];
       assert.equal(bot.channel, "slack");
+      assert.equal(bot.includeContext, true);
+      assert.equal(bot.allowFileReplies, true);
       assert.deepEqual(bot.allowedUsers, ["U1"]);
       file = bot.credentialsFile;
       assert.equal(fs.statSync(file).mode & 0o777, 0o600);
@@ -91,4 +96,33 @@ test("two concurrent deliveries redeem separate grants with no provider credenti
   ]);
   await assert.rejects(deliver({ ...event("A22"), ticket: "a".repeat(64) }, vm), /Invalid Slack binding/);
   assert.deepEqual(reports.at(-1), ["A11", "failed"]);
+});
+
+import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
+import { slackQuestion } from "../lib/slack-files.mjs";
+import { agentRequest } from "../lib/agent.mjs";
+
+test("Slack attachment contents and sender reach only the correlated agent request", async () => {
+  const dir = fs.mkdtempSync(join(tmpdir(),"slack-attachments-"));
+  try {
+    const paths = ["slack-123.csv", "slack-456.bin", "slack-789.txt"].map(n => join(dir,n));
+    fs.writeFileSync(paths[0],"a,b\n1,2\n");
+    fs.writeFileSync(paths[1],Buffer.from([0,1,2]));
+    fs.writeFileSync(paths[2],"a".repeat(60000)+"private-tail");
+    const env = { SLACK_BOT_FILES_DIR:dir, AUX4BOT_FILES:paths.join(","), AUX4BOT_CHANNEL:"slack",
+      AUX4BOT_SENDER:JSON.stringify({displayName:"Jess (U123)",id:"a".repeat(64)}),
+      CLOUD_BOT_RESPONSE_FORMAT:"chat-turn", CLOUD_BOT_AGENT_MACHINE:"pete", AUX4BOT_EVENT_ID:"e1", AUX4BOT_CHAT_ID:"c1" };
+    const req=agentRequest(await slackQuestion("Summarize",env),env);
+    assert.equal(req.body.sender.displayName, "Jess (U123)");
+    assert.match(req.body.question,/1,2/);
+    assert.match(req.body.question,/Binary or unsupported/);
+    assert.match(req.body.question,/"truncated":true/);
+    assert(!req.body.question.includes(dir));
+    assert(!req.body.question.includes("private-tail"));
+    await assert.rejects(slackQuestion("x",{...env,AUX4BOT_FILES:join(dir,"app.json")}));
+    const link = join(dir,"slack-000.txt");
+    fs.symlinkSync(paths[0],link);
+    await assert.rejects(slackQuestion("x",{...env,AUX4BOT_FILES:link}));
+  } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 });

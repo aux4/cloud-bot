@@ -116,6 +116,8 @@ async function runDelivery(envelope, env, execute, db, channel, runtime) {
       ...(dir
         ? {
             credentialsFile,
+            includeContext: true,
+            allowFileReplies: true,
             botUserId: config.botUserId,
             allowedUsers: config.allowedUsers,
             allowedChannels: config.allowedChannels,
@@ -152,7 +154,12 @@ async function runDelivery(envelope, env, execute, db, channel, runtime) {
     };
     const result = JSON.parse(await execute(["bot", "ingest", ...args], JSON.stringify(event), childEnv));
     if (result.statusCode !== 200) throw new Error("Channel event rejected");
-    await execute(["bot", "retry-work", "--expected", String(result.enqueued || 0), ...args], "", childEnv);
+    const work = ["bot", "retry-work", "--expected", String(result.enqueued || 0), ...args];
+    if (dir) {
+      childEnv.SLACK_BOT_FILES_DIR = join(dir, "files");
+      work.push("--tmpDir", childEnv.SLACK_BOT_FILES_DIR);
+    }
+    await execute(work, "", childEnv);
     return { ok: true };
   } finally {
     if (dir) await rm(dir, { recursive: true, force: true });
