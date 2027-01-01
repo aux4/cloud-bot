@@ -126,3 +126,12 @@ test("Slack attachment contents and sender reach only the correlated agent reque
     await assert.rejects(slackQuestion("x",{...env,AUX4BOT_FILES:link}));
   } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 });
+
+test("Slack asks for generated text attachments even with no input file", async () => {
+  const request = "Can you give me a query.sql with a query to find witness on this table?";
+  const question = await slackQuestion(request, {});
+  assert.match(question, /Do not create a new UI\./);
+  assert.match(question, /\n```file:filename\.ext\n<content>\n```\n/);
+  assert.ok(question.endsWith(request));
+  assert.ok(!(await slackQuestion("Hello", {})).includes("query.sql"));
+});
