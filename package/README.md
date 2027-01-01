@@ -173,3 +173,5 @@ Managed channels derive a stable agent room UUID from the platform, bot ID, conv
 With aux4/bot 0.2.17, install aux4/bot-slack 0.1.5 or aux4/bot-meta 0.1.29 separately as needed. The worker passes a participant label, scoped ID and available reply metadata to the selected agent. Meta quoted-message IDs identify the parent without fetching its contents. Private, per-delivery storage is removed after processing. Across up to five attachments, the agent receives 48 KiB of UTF-8 text. Binary files are marked unsupported. Generated text documents use the same file fences as Slack.
 
 Choose Send and receive reactions during provider setup to enable reaction events and user-requested reactions. Existing connections retain their settings. Slack requires approval for reactions:read and reactions:write. Messenger requires the Page message_reactions subscription.
+
+For a manually configured Slack or WhatsApp binding, enable both `reactions` and `progressReactions` with aux4/bot 0.2.18 or newer for 👀 while working and ✅ after delivery. Managed setup enables requested reactions only. Messenger has no equivalent status pair.

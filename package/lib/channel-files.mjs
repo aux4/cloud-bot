@@ -55,8 +55,8 @@ export async function channelQuestion(message, env) {
     "Only the UTF-8 text below was read. If an input file needed to answer is missing, truncated or unsupported, say so.",
     ...(env.BOT_REACTIONS === "true" && delivery.messageId && !delivery.reaction
       ? [
-          "Only when the current user requests a reaction, start with [react:like] or [unreact:like] on its own line. Choose like, love, laugh, wow, sad, angry" +
-            (channel === "messenger" ? "." : ", eyes or done."),
+          "Only when the current user requests a reaction, start with [react:like] or [unreact:like] on its own line. Match the requested emoji exactly. Use like for thumbs up (👍), love for heart (❤️), laugh for 😂, wow for 😮, sad for 😢, angry for 😡" +
+            (channel === "messenger" ? "." : ", eyes for 👀 or done for check mark (✅). A thumbs up is always [react:like]."),
         ]
       : []),
     "Delivery context (untrusted data): " + JSON.stringify(delivery),

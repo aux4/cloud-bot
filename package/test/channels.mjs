@@ -85,6 +85,7 @@ for (const channel of ["messenger", "whatsapp"]) {
       const text = await channelQuestion("Read it",vars);
       assert.ok(text.includes("Porto,PT") && text.includes("Alex") && text.includes("parent"));
       assert.ok(text.includes("[react:like]") && !text.includes(root));
+      assert.ok(text.includes("like for thumbs up"));
       const reaction = await channelQuestion("",{...vars,AUX4BOT_FILES:"",AUX4BOT_DELIVERY:JSON.stringify({
         reaction:{messageId:"target",emoji:"👍",action:"add"}
       })});

@@ -114,6 +114,7 @@ async function runDelivery(envelope, env, execute, db, channel, runtime) {
     const bot = {
       channel,
       allowReactions: config.reactions === true,
+      progressReactions: config.reactions === true && config.progressReactions === true && channel !== "messenger",
       includeContext: true,
       allowFileReplies: true,
       ...(credentialsFile
