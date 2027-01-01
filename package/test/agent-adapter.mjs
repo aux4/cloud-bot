@@ -109,6 +109,10 @@ test("chat uses the same worker config and only the machine-configured agent", a
     const config=JSON.parse(result.stdout);
     assert.deepEqual(config.channels,["whatsapp","chat"]);
     assert.equal(config.bots["chat-bot"].agentMachine,"agent-pete");
+    const linked = JSON.parse(invoke({CHAT_BOT_AGENT:"agent-rose"}).stdout);
+    assert.equal(linked.bots["chat-bot"].agentMachine,"agent-rose");
+    assert.equal(linked.bots["whatsapp-bot"].command,config.bots["whatsapp-bot"].command);
+    assert.notEqual(invoke({CHAT_BOT_AGENT:"a --bad"}).status,0);
     assert.equal(config.bots["chat-bot"].history,false);
     assert.equal(config.bots["chat-bot"].sendIdempotent,true);
     assert.notEqual(invoke({CHAT_BOT_SIGNING_SECRET:""}).status,0);

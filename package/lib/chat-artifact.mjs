@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { configuredAgentMachine } from "./agent-config.mjs";
+import { chatAgentMachine } from "./agent-config.mjs";
 
 const INPUT_LIMIT = 65536;
 const OUTPUT_LIMIT = 131072;
@@ -67,7 +67,7 @@ export async function dispatchArtifact(raw, env = process.env, { timeoutMs = 180
   if (!String(env.CLOUD_SYNC_TOKEN || "").trim()) throw new Error("Machine identity is required");
   const childEnv = { ...env, AUX4_NO_DAEMON: "1" };
   delete childEnv.AUX4_ACCESS_TOKEN;
-  const transport = artifactRequest(request, configuredAgentMachine(childEnv));
+  const transport = artifactRequest(request, chatAgentMachine(childEnv));
   return new Promise(resolve => {
     const child = spawn("aux4", transport.args, { env: childEnv, stdio: ["pipe", "pipe", "pipe"] });
     let stdout = "", stderr = "", bytes = 0, finished = false;

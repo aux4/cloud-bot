@@ -1,5 +1,5 @@
 import { pathToFileURL } from "node:url";
-import { configuredAgentMachine } from "./agent-config.mjs";
+import { configuredAgentMachine, chatAgentMachine } from "./agent-config.mjs";
 
 export function buildBotConfig([botId, phoneNumberId, verifyToken, token, appSecret, apiUrl, agentMachineArg, commandArg]) {
 
@@ -19,7 +19,7 @@ const config = {
 };
   const chatSecret = process.env.CHAT_BOT_SIGNING_SECRET || "";
   const chatCallback = process.env.CHAT_BOT_CALLBACK_URL || "";
-  const chatAgent = configuredAgentMachine();
+  const chatAgent = chatAgentMachine();
   if (chatSecret || chatCallback) {
     if (chatSecret.length < 32 || !chatCallback || !chatAgent) throw new Error("Chat connection is incomplete");
     config.channels.push("chat");

@@ -15,3 +15,11 @@ export function configuredAgentMachine(env = process.env) {
   if (machine && !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(machine)) throw new Error("Invalid configured agent machine");
   return machine;
 }
+
+// A managed Chat connection has its own target. Older manual connections
+// continue to use the default configured on the bot host.
+export function chatAgentMachine(env = process.env) {
+  const target = env.CHAT_BOT_AGENT || configuredAgentMachine(env);
+  if (target && !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(target)) throw new Error("Invalid configured agent for Chat");
+  return target;
+}
