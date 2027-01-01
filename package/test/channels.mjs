@@ -67,3 +67,29 @@ test("agent rooms are stable UUIDs isolated by provider, installation, chat and 
     assert.notEqual(id, conversation({ ...env, [key]: "other" }));
   }
 });
+
+import { channelQuestion } from "../lib/channel-files.mjs";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+for (const channel of ["messenger", "whatsapp"]) {
+  test(channel + " private file and reaction context stay scoped", async () => {
+    const root = mkdtempSync(join(tmpdir(), "channel-test-"));
+    try {
+      const path = join(root, channel === "messenger" ? "meta-a8e5.bin" : "123.csv");
+      writeFileSync(path, "city,country\nPorto,PT");
+      const delivery = {messageId:"current",replyTo:"parent",sender:{id:"a".repeat(64),displayName:"Alex"}};
+      const vars = {AUX4BOT_CHANNEL:channel, BOT_FILES_DIR:root, AUX4BOT_FILES:path,
+        AUX4BOT_DELIVERY:JSON.stringify(delivery), BOT_REACTIONS:"true"};
+      const text = await channelQuestion("Read it",vars);
+      assert.ok(text.includes("Porto,PT") && text.includes("Alex") && text.includes("parent"));
+      assert.ok(text.includes("[react:like]") && !text.includes(root));
+      const reaction = await channelQuestion("",{...vars,AUX4BOT_FILES:"",AUX4BOT_DELIVERY:JSON.stringify({
+        reaction:{messageId:"target",emoji:"👍",action:"add"}
+      })});
+      assert.ok(reaction.includes("target") && !reaction.includes("[react:like]"));
+      await assert.rejects(channelQuestion("Read", {...vars,AUX4BOT_FILES:"/etc/passwd"}));
+    } finally { rmSync(root,{recursive:true,force:true}); }
+  });
+}

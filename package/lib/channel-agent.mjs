@@ -1,4 +1,4 @@
-import { slackQuestion } from "./slack-files.mjs";
+import { channelQuestion } from "./channel-files.mjs";
 import { createHash } from "node:crypto";
 import { dispatchAgent } from "./agent.mjs";
 import { conversation } from "./channel.mjs";
@@ -18,10 +18,12 @@ try {
   delete env.BOT_META_TOKEN;
   delete env.WHATSAPP_RUNTIME_BRIDGE_URL;
   let question = process.argv[3] || "";
-  if (env.AUX4BOT_CHANNEL === "slack") {
-    question = await slackQuestion(question, env);
+  if (["slack", "whatsapp", "messenger"].includes(env.AUX4BOT_CHANNEL)) {
+    question = await channelQuestion(question, env);
     delete env.SLACK_BOT_FILES_DIR;
     delete env.AUX4BOT_FILES;
+    delete env.BOT_FILES_DIR;
+    delete env.AUX4BOT_DELIVERY;
   }
   const answer = JSON.parse(await dispatchAgent(question, env));
   if (answer.status !== "completed") throw new Error();

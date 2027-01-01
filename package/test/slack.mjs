@@ -100,7 +100,7 @@ test("two concurrent deliveries redeem separate grants with no provider credenti
 
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
-import { slackQuestion } from "../lib/slack-files.mjs";
+import { channelQuestion } from "../lib/channel-files.mjs";
 import { agentRequest } from "../lib/agent.mjs";
 
 test("Slack attachment contents and sender reach only the correlated agent request", async () => {
@@ -113,25 +113,25 @@ test("Slack attachment contents and sender reach only the correlated agent reque
     const env = { SLACK_BOT_FILES_DIR:dir, AUX4BOT_FILES:paths.join(","), AUX4BOT_CHANNEL:"slack",
       AUX4BOT_SENDER:JSON.stringify({displayName:"Jess (U123)",id:"a".repeat(64)}),
       CLOUD_BOT_RESPONSE_FORMAT:"chat-turn", CLOUD_BOT_AGENT_MACHINE:"pete", AUX4BOT_EVENT_ID:"e1", AUX4BOT_CHAT_ID:"c1" };
-    const req=agentRequest(await slackQuestion("Summarize",env),env);
+    const req=agentRequest(await channelQuestion("Summarize",env),env);
     assert.equal(req.body.sender.displayName, "Jess (U123)");
     assert.match(req.body.question,/1,2/);
     assert.match(req.body.question,/Binary or unsupported/);
     assert.match(req.body.question,/"truncated":true/);
     assert(!req.body.question.includes(dir));
     assert(!req.body.question.includes("private-tail"));
-    await assert.rejects(slackQuestion("x",{...env,AUX4BOT_FILES:join(dir,"app.json")}));
+    await assert.rejects(channelQuestion("x",{...env,AUX4BOT_FILES:join(dir,"app.json")}));
     const link = join(dir,"slack-000.txt");
     fs.symlinkSync(paths[0],link);
-    await assert.rejects(slackQuestion("x",{...env,AUX4BOT_FILES:link}));
+    await assert.rejects(channelQuestion("x",{...env,AUX4BOT_FILES:link}));
   } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 });
 
 test("Slack asks for generated text attachments even with no input file", async () => {
   const request = "Can you give me a query.sql with a query to find witness on this table?";
-  const question = await slackQuestion(request, {});
+  const question = await channelQuestion(request, {});
   assert.match(question, /Do not create a new UI\./);
   assert.match(question, /\n```file:filename\.ext\n<content>\n```\n/);
   assert.ok(question.endsWith(request));
-  assert.ok(!(await slackQuestion("Hello", {})).includes("query.sql"));
+  assert.ok(!(await channelQuestion("Hello", {})).includes("query.sql"));
 });

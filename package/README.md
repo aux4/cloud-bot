@@ -167,3 +167,9 @@ Use **Test** to check the provider identity, **Edit** to rotate the access token
 New VMs default to `bots`. Existing deployments can keep the name `whatsapp-bot`.
 
 Managed channels derive a stable agent room UUID from the platform, bot ID, conversation and thread. Messages to separate bots use separate rooms even when the same agent answers both.
+
+### Cross-channel delivery
+
+With aux4/bot 0.2.17, install aux4/bot-slack 0.1.5 or aux4/bot-meta 0.1.29 separately as needed. The worker passes a participant label, scoped ID and available reply metadata to the selected agent. Meta quoted-message IDs identify the parent without fetching its contents. Private, per-delivery storage is removed after processing. Across up to five attachments, the agent receives 48 KiB of UTF-8 text. Binary files are marked unsupported. Generated text documents use the same file fences as Slack.
+
+Choose Send and receive reactions during provider setup to enable reaction events and user-requested reactions. Existing connections retain their settings. Slack requires approval for reactions:read and reactions:write. Messenger requires the Page message_reactions subscription.

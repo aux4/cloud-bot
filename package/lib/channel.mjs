@@ -107,17 +107,20 @@ async function runDelivery(envelope, env, execute, db, channel, runtime) {
     childEnv.BOT_META_TOKEN = config.token;
     childEnv.BOT_META_SECRET = config.appSecret;
   }
-  const dir = channel === "slack" ? await mkdtemp(join(tmpdir(), "slack-bot-")) : null;
+  const dir = await mkdtemp(join(tmpdir(), channel + "-bot-"));
   try {
-    const credentialsFile = dir && join(dir, "app.json");
-    if (dir) await writeFile(credentialsFile, JSON.stringify(config), { mode: 0o600 });
+    const credentialsFile = channel === "slack" && join(dir, "app.json");
+    if (credentialsFile) await writeFile(credentialsFile, JSON.stringify(config), { mode: 0o600 });
     const bot = {
       channel,
-      ...(dir
+      allowReactions: config.reactions === true,
+      includeContext: true,
+      allowFileReplies: true,
+      ...(credentialsFile
         ? {
             credentialsFile,
-            includeContext: true,
-            allowFileReplies: true,
+            reactionDM: config.dm,
+            reactionChannels: config.mentions,
             botUserId: config.botUserId,
             allowedUsers: config.allowedUsers,
             allowedChannels: config.allowedChannels,
@@ -155,10 +158,11 @@ async function runDelivery(envelope, env, execute, db, channel, runtime) {
     const result = JSON.parse(await execute(["bot", "ingest", ...args], JSON.stringify(event), childEnv));
     if (result.statusCode !== 200) throw new Error("Channel event rejected");
     const work = ["bot", "retry-work", "--expected", String(result.enqueued || 0), ...args];
-    if (dir) {
-      childEnv.SLACK_BOT_FILES_DIR = join(dir, "files");
-      work.push("--tmpDir", childEnv.SLACK_BOT_FILES_DIR);
-    }
+    childEnv.BOT_FILES_DIR = join(dir, "files");
+    if (channel === "slack") childEnv.SLACK_BOT_FILES_DIR = childEnv.BOT_FILES_DIR;
+    if (bot.allowReactions) childEnv.BOT_REACTIONS = "true";
+    else delete childEnv.BOT_REACTIONS;
+    work.push("--tmpDir", childEnv.BOT_FILES_DIR);
     await execute(work, "", childEnv);
     return { ok: true };
   } finally {
