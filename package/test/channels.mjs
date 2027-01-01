@@ -94,3 +94,10 @@ for (const channel of ["messenger", "whatsapp"]) {
     } finally { rmSync(root,{recursive:true,force:true}); }
   });
 }
+
+test("Chat keeps interactive turns intact while enabling attachment and reaction requests", async () => {
+  const env={AUX4BOT_CHANNEL:"chat",AUX4BOT_DELIVERY:JSON.stringify({messageId:"m1"}),BOT_REACTIONS:"true"};
+  assert.equal(await channelQuestion("Build a dashboard",env),"Build a dashboard");
+  const request=await channelQuestion("React with 👍 and attach query.sql",env);
+  assert.ok(request.includes("[react:like]") && request.includes("file:filename.ext"));
+});

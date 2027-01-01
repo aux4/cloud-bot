@@ -13,7 +13,7 @@
     "messenger"
   ],
   "dependencies": [
-    "aux4/bot@>=0.2.17",
+    "aux4/bot@>=0.2.19",
     "aux4/secret-aux4-cloud",
     "aux4/cloud@>=1.2.34",
     "aux4/config@>=0.2.11"

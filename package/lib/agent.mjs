@@ -1,3 +1,4 @@
+import {channelQuestion} from "./channel-files.mjs";
 import { bridge,turnProof } from './whatsapp-runtime.mjs';
 import { complete } from './complete.mjs';
 import {createHmac} from 'node:crypto';
@@ -81,7 +82,13 @@ if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
   process.stdin.resume();
   const structured = process.argv[2] === "--structured";
   const machine = process.argv[structured ? 3 : 2] || "";
-  const question = process.argv[structured ? 4 : 3] || "";
+  let question = process.argv[structured ? 4 : 3] || "";
+  if (structured && process.env.AUX4BOT_CHANNEL==="chat") {
+    question = await channelQuestion(question,process.env);
+    delete process.env.AUX4BOT_FILES;
+    delete process.env.BOT_FILES_DIR;
+    delete process.env.AUX4BOT_DELIVERY;
+  }
   dispatchAgent(question, {...process.env, CLOUD_BOT_AGENT_MACHINE:machine, CLOUD_BOT_RESPONSE_FORMAT:structured ? "chat-turn" : ""}).then(output=>{
     if(structured)process.stdout.write(output);
   }).catch(() => {

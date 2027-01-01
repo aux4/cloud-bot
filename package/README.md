@@ -175,3 +175,5 @@ With aux4/bot 0.2.17, install aux4/bot-slack 0.1.5 or aux4/bot-meta 0.1.29 separ
 Choose Send and receive reactions during provider setup to enable reaction events and user-requested reactions. Existing connections retain their settings. Slack requires approval for reactions:read and reactions:write. Messenger requires the Page message_reactions subscription.
 
 For a manually configured Slack or WhatsApp binding, enable both `reactions` and `progressReactions` with aux4/bot 0.2.18 or newer for 👀 while working and ✅ after delivery. Managed setup enables requested reactions only. Messenger has no equivalent status pair.
+
+Chat uses aux4/bot-chat 0.1.9 or newer and the structured reply mode of aux4/bot 0.2.19. Signed inline files are staged in a private temporary directory for the duration of the worker invocation. Interactive Chat turns keep their canonical reply and artifact correlation.

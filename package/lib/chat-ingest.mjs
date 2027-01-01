@@ -1,3 +1,6 @@
+import {mkdtemp,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import { spawn } from 'node:child_process';
 import { buildBotConfig } from './config.mjs';
 
@@ -22,6 +25,11 @@ try {
   const common=['--channels',JSON.stringify(config.channels),'--bots',JSON.stringify(config.bots),'--defaults','{}','--db','cloud','--queue',JSON.stringify({name:'whatsapp_bot_inbox',provider:'repository',db:'cloud',visibility:30,maxAttempts:5})];
   const accepted=JSON.parse(await run(['bot','ingest',...common],JSON.stringify(envelope)));
   if(accepted.statusCode!==200)throw new Error();
-  await run(['bot','retry-work','--expected',String(accepted.enqueued||0),...common],'');
+  const dir=await mkdtemp(join(tmpdir(),"chat-files-"));
+  try {
+    process.env.BOT_FILES_DIR=dir;
+    process.env.BOT_REACTIONS="true";
+    await run(['bot','retry-work','--tmpDir',dir,'--expected',String(accepted.enqueued||0),...common],'');
+  } finally {await rm(dir,{recursive:true,force:true});}
   process.stdout.write('{"ok":true}');
 } catch {process.stderr.write('Chat delivery could not be processed\n');process.exitCode=1;}
